@@ -401,7 +401,7 @@ if (typeof document !== "undefined") {
     var velocidad = Math.max(0, Math.min(4, pred));
     return Promise.resolve({ score: scoreDesdeVelocidad(pred),
       velocidad: velocidad,
-      fuente: "real XGBoost model in your browser" });
+      fuente: "real ensemble model in your browser" });
   }
 
   function leerPerfil() {
