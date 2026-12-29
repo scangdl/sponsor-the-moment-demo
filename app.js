@@ -1,10 +1,11 @@
 "use strict";
 /*
- * Apadrina el momento — demo.
+ * Sponsor the Moment — demo.
  *
- * SCORE: modelo real XGBoost regresión (39 features, 400 árboles
- * en modelo_v2_arboles.json) recorrido en JS puro; costo marginal ~0.
- * MAE honesto 0.901 con rescatistas nuevos (GroupKFold); adopción como
+ * SCORE: ensemble real XGBoost + HistGradientBoosting (39 features,
+ * árboles en modelo_v3_arboles.json) recorrido en JS puro; costo ~0.
+ * MAE honesto 0.898 ± 0.002 con rescatistas nuevos (GroupKFold
+ * repetido, 3 shuffles de grupos); adopción como
  * proxy declarado de conversión para donación.
  *   score = 100 * (1 - clip(pred, 0, 4) / 4)
  * Si el modelo no carga, respaldo: heurística transparente del EDA (abajo),
@@ -49,27 +50,27 @@ function palancas(p) {
   var deltaFotos = p.fotos <= 0 ? 0.59 : p.fotos === 1 ? 0.08 :
     p.fotos === 2 ? 0 : p.fotos <= 4 ? -0.04 : -0.07;
   lista.push({ id: "fotos", delta: deltaFotos,
-    texto: "Fotos (" + p.fotos + "): en el histórico, sin foto la velocidad " +
-      "media fue 3.11 y con 5+ fotos 2.45." });
+    texto: "Photos (" + p.fotos + "): in the history, mean speed with no photo " +
+      "was 3.11 and with 5+ photos 2.45." });
 
   // Nombre: ancla real del EDA.
   lista.push({ id: "nombre", delta: tieneNombre(p.nombre) ? 0 : 0.08,
     texto: tieneNombre(p.nombre)
-      ? "Tiene nombre: en el histórico, con nombre convierte un poco mejor (2.51 vs 2.60)."
-      : "Sin nombre: en el histórico convierte un poco peor (2.60 vs 2.51). Ponle nombre." });
+      ? "Has a name: in the history, named pets convert a bit better (2.51 vs 2.60)."
+      : "No name: in the history it converts a bit worse (2.60 vs 2.51). Give her a name." });
 
   // Edad: supuesto a calibrar (los bebés convierten solos; ver notebook).
   var deltaEdad = p.edadMeses <= 3 ? -0.45 : p.edadMeses <= 12 ? -0.20 :
     p.edadMeses >= 96 ? 0.50 : p.edadMeses >= 60 ? 0.30 : 0;
   lista.push({ id: "edad", delta: deltaEdad,
-    texto: "Edad (" + p.edadMeses + " meses): supuesto demo a calibrar con el modelo v2." });
+    texto: "Age (" + p.edadMeses + " months): demo assumption to calibrate with the v2 model." });
 
   // Care score: supuesto a calibrar.
   var care = (p.vacunado ? 1 : 0) + (p.desparasitado ? 1 : 0) +
     (p.esterilizado ? 1 : 0) + (p.sano ? 1 : 0);
   lista.push({ id: "care", delta: -0.06 * care,
-    texto: "Señales de cuidado declaradas: " + care + "/4 (vacunado, " +
-      "desparasitado, esterilizado, sano). Supuesto demo a calibrar." });
+    texto: "Declared care signals: " + care + "/4 (vaccinated, " +
+      "dewormed, sterilized, healthy). Demo assumption to calibrate." });
 
   // Historia: el EDA salió contra-intuitivo (genérica 2.39 vs real 2.52,
   // probable confusión), así que el castigo es chico y se declara.
@@ -77,18 +78,18 @@ function palancas(p) {
   var deltaDesc = nPalabras < 10 ? 0.15 : nPalabras < 30 ? 0.05 :
     nPalabras <= 80 ? -0.05 : 0;
   lista.push({ id: "descripcion", delta: deltaDesc,
-    texto: "Historia (" + nPalabras + " palabras" +
-      (esGenerica(p.descripcion) ? ", suena genérica" : "") +
-      "): castigo chico y declarado; en el EDA la descripción genérica no " +
-      "salió peor, probablemente por confusión con rescatistas grandes." });
+    texto: "Story (" + nPalabras + " words" +
+      (esGenerica(p.descripcion) ? ", sounds generic" : "") +
+      "): small, declared penalty; in the EDA generic descriptions did not " +
+      "do worse, probably confounded by large rescuers." });
 
   // Video y urgencia: palancas de campaña, supuestos demo.
   lista.push({ id: "video", delta: p.video ? -0.10 : 0,
-    texto: p.video ? "Tiene video: ayuda a conectar (supuesto demo)."
-      : "Sin video: un video corto ayuda a conectar (supuesto demo)." });
+    texto: p.video ? "Has a video: helps donors connect (demo assumption)."
+      : "No video: a short video helps donors connect (demo assumption)." });
   lista.push({ id: "urgencia",
     delta: p.urgencia === "alta" ? -0.10 : p.urgencia === "media" ? -0.03 : 0,
-    texto: "Urgencia de campaña (" + p.urgencia + "): palanca de campaña, no del perfil." });
+    texto: "Campaign urgency (" + p.urgencia + "): a campaign lever, not a profile one." });
 
   return lista;
 }
@@ -106,10 +107,10 @@ function calcularScore(p) {
 }
 
 function etiquetaScore(score) {
-  if (score >= 70) return "Convierte muy bien: campaña lista para empujar";
-  if (score >= 55) return "Convierte bien: pequeños ajustes y a compartir";
-  if (score >= 40) return "Convierte regular: las mejoras de abajo ayudan";
-  return "Perfil flojo: vale la pena mejorarlo antes de lanzar";
+  if (score >= 70) return "Converts very well: campaign ready to push";
+  if (score >= 55) return "Converts well: small tweaks and share it";
+  if (score >= 40) return "Converts so-so: the fixes below will help";
+  return "Weak profile: worth improving before you launch";
 }
 
 /* ===== Modelo real: vector de 39 features en el orden exacto del
@@ -230,21 +231,21 @@ function scoreDesdeVelocidad(velocidad) {
    versión async con el modelo es mejorasAsync. */
 function candidatasMejora(p) {
   var lista = [];
-  if (p.fotos < 5) lista.push({ texto: "Sube fotos hasta tener 5 o más (la primera, de frente y con luz).", cambios: { fotos: 5 } });
-  if (!tieneNombre(p.nombre)) lista.push({ texto: "Ponle un nombre y úsalo en el título de la campaña.", cambios: { nombre: "Luna" } });
-  if (palabras(p.descripcion) < 30) lista.push({ texto: "Cuenta su historia en 30-80 palabras: cómo llegó, su carácter y qué necesita.", cambios: {
-    descripcion: "Llegó rescatada y hoy está sana, juguetona y lista para un hogar. " +
-      "Le encanta la gente, convive con otros animales y necesita apadrinamiento " +
-      "para su comida y su próxima revisión veterinaria este mes." } });
+  if (p.fotos < 5) lista.push({ texto: "Add photos until you have 5 or more (the first one front-facing and well lit).", cambios: { fotos: 5 } });
+  if (!tieneNombre(p.nombre)) lista.push({ texto: "Give her a name and use it in the campaign title.", cambios: { nombre: "Luna" } });
+  if (palabras(p.descripcion) < 30) lista.push({ texto: "Tell her story in 30-80 words: how she arrived, her character, and what she needs.", cambios: {
+    descripcion: "She arrived rescued and today she is healthy, playful, and ready for a home. " +
+      "She loves people, gets along with other animals, and needs sponsorship " +
+      "for her food and her next vet check this month." } });
   var careFaltante = {};
   ["vacunado", "desparasitado", "esterilizado", "sano"].forEach(function (k) {
     if (!p[k]) careFaltante[k] = true;
   });
   if (Object.keys(careFaltante).length) {
-    lista.push({ texto: "Declara (y completa) sus señales de cuidado: vacuna, desparasitación, esterilización y salud.",
+    lista.push({ texto: "Declare (and complete) her care signals: vaccination, deworming, sterilization, and health.",
       cambios: careFaltante });
   }
-  if (!p.video) lista.push({ texto: "Agrega un video corto (15-30 s) jugando o recibiendo cariño.", cambios: { video: true } });
+  if (!p.video) lista.push({ texto: "Add a short video (15-30 s) of her playing or being cuddled.", cambios: { video: true } });
   return lista;
 }
 
@@ -285,12 +286,54 @@ function montosSugeridos(meta) {
 }
 
 function textoCompartir(p, score) {
-  var nombre = tieneNombre(p.nombre) ? p.nombre : "esta mascota";
-  return "🐾 Apadrina el momento: " + nombre + " necesita tu ayuda. " +
+  var nombre = tieneNombre(p.nombre) ? p.nombre : "this pet";
+  return "🐾 Sponsor the Moment: " + nombre + " needs your help. " +
     (p.descripcion ? p.descripcion.trim().slice(0, 160) + " " : "") +
-    "Meta: $" + (Number(p.meta) || 0).toLocaleString("es-MX") +
-    ". Cada aporte suma para su comida y atención veterinaria. " +
-    "(Demo: score de conversión " + score + "/100, donación simulada.)";
+    "Goal: $" + (Number(p.meta) || 0).toLocaleString("en-US") +
+    ". Every contribution helps with her food and vet care. " +
+    "(Demo: conversion score " + score + "/100, simulated donation.)";
+}
+
+
+/* ===== Inferencia ensemble en JS puro (sin onnxruntime ni CDN) =====
+   modelo_v3_arboles.json trae los árboles de XGBoost y de
+   HistGradientBoosting; nodo = [feature, umbral|peso, izq, der] y en
+   HistGB un 5.º elemento missing_go_to_left. feature -1 = hoja.
+   Recorrido idéntico al verificado en Python al exportar:
+   XGB float32(x) < float32(umbral) -> izq; HistGB x <= umbral -> izq.
+   Predicción = media de ambos modelos. */
+function predecirArboles(modelo, vector) {
+  var suma = modelo.base;
+  var arboles = modelo.arboles;
+  for (var t = 0; t < arboles.length; t++) {
+    var arbol = arboles[t], nodo = arbol[0], pasos = 0;
+    while (nodo[0] !== -1 && pasos++ < 64) {
+      nodo = arbol[Math.fround(vector[nodo[0]]) < Math.fround(nodo[1])
+        ? nodo[2] : nodo[3]];
+    }
+    suma += nodo[1];
+  }
+  return suma;
+}
+
+function predecirHistGB(modelo, vector) {
+  var suma = modelo.base;
+  var arboles = modelo.arboles;
+  for (var t = 0; t < arboles.length; t++) {
+    var arbol = arboles[t], nodo = arbol[0], pasos = 0;
+    while (nodo[0] !== -1 && pasos++ < 64) {
+      var v = vector[nodo[0]];
+      nodo = arbol[Number.isNaN(v) ? (nodo[4] ? nodo[2] : nodo[3])
+        : (v <= nodo[1] ? nodo[2] : nodo[3])];
+    }
+    suma += nodo[1];
+  }
+  return suma;
+}
+
+function predecirEnsemble(modeloV3, vector) {
+  return (predecirArboles(modeloV3.xgb, vector) +
+          predecirHistGB(modeloV3.histgb, vector)) / 2;
 }
 
 /* Exportable para pruebas en Node sin navegador. */
@@ -298,7 +341,8 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = { calcularScore, mejoras, mejorasAsync,
     candidatasMejora, construirVector, scoreDesdeVelocidad, COLUMNAS,
     montosSugeridos, textoCompartir, etiquetaScore, palabras,
-    esGenerica, tieneNombre };
+    esGenerica, tieneNombre, predecirArboles, predecirHistGB,
+    predecirEnsemble };
 }
 
 /* ================= UI (solo navegador) ================= */
@@ -307,16 +351,16 @@ if (typeof document !== "undefined") {
   var estado = { recaudado: 0, monto: null, perfil: null, score: null };
   var metadataModelo = null, renderToken = 0;
 
-  /* Modelo real sin onnxruntime: los 400 árboles del XGBoost van en
-     modelo_v2_arboles.json (extraídos del ONNX, paridad verificada
-     7e-7) y se recorren en JS puro. Sin WASM ni CDN: nada puede
-     colgar la pestaña. Si el JSON no carga en 10 s, heurística. */
+  /* Ensemble real sin onnxruntime: los árboles de XGBoost y de
+     HistGradientBoosting van en modelo_v3_arboles.json y se recorren
+     en JS puro (paridad verificada al exportar). Sin WASM ni CDN:
+     nada puede colgar la pestaña. Si el JSON no carga, heurística. */
   var modeloArboles = null, errorModelo = null, cargandoModelo = null;
 
   function fetchConTimeout(url, ms) {
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
-    return fetch(url + "?v=20261221-1",
+    return fetch(url + "?v=20261228-1",
         Object.assign({ cache: "no-cache" },
           ctrl ? { signal: ctrl.signal } : {}))
       .then(function (r) {
@@ -329,8 +373,8 @@ if (typeof document !== "undefined") {
   function cargarModelo() {
     if (cargandoModelo) return cargandoModelo;
     cargandoModelo = Promise.all([
-      fetchConTimeout("modelo_v2_metadata.json", 10000).catch(function () { return null; }),
-      fetchConTimeout("modelo_v2_arboles.json", 10000)
+      fetchConTimeout("modelo_v3_metadata.json", 10000).catch(function () { return null; }),
+      fetchConTimeout("modelo_v3_arboles.json", 10000)
     ]).then(function (res) {
       metadataModelo = res[0];
       modeloArboles = res[1];
@@ -343,39 +387,21 @@ if (typeof document !== "undefined") {
     return cargandoModelo;
   }
 
-  /* Recorre los árboles: nodo = [feature, umbral|peso, hijoTrue, hijoFalse],
-     feature -1 = hoja. Tope de pasos por si el JSON viniera corrupto. */
-  function predecirArboles(vector) {
-    var suma = modeloArboles.base;
-    var arboles = modeloArboles.arboles;
-    for (var t = 0; t < arboles.length; t++) {
-      var arbol = arboles[t], nodo = arbol[0], pasos = 0;
-      while (nodo[0] !== -1 && pasos++ < 64) {
-        /* Math.fround: el modelo se entrenó en float32; sin esto, un
-           valor igual al umbral (p. ej. la frecuencia de raza) cae del
-           lado contrario y la predicción se desvía. */
-        nodo = arbol[Math.fround(vector[nodo[0]]) < Math.fround(nodo[1])
-          ? nodo[2] : nodo[3]];
-      }
-      suma += nodo[1];
-    }
-    return suma;
-  }
-
   /* Puntúa con el modelo real si está; si no, heurística de respaldo.
      Devuelve Promise<{score, velocidad, fuente}>. */
   function puntuar(p) {
     if (!modeloArboles) {
       var h = calcularScore(p);
       return Promise.resolve({ score: h.score, velocidad: h.velocidad,
-        fuente: "heurística de respaldo (el modelo no cargó" +
+        fuente: "fallback heuristic (the model did not load" +
           (errorModelo ? ": " + errorModelo : "") + ")" });
     }
-    var pred = predecirArboles(construirVector(p, metadataModelo));
+    var pred = predecirEnsemble(modeloArboles,
+      construirVector(p, metadataModelo));
     var velocidad = Math.max(0, Math.min(4, pred));
     return Promise.resolve({ score: scoreDesdeVelocidad(pred),
       velocidad: velocidad,
-      fuente: "modelo real XGBoost en tu navegador" });
+      fuente: "real XGBoost model in your browser" });
   }
 
   function leerPerfil() {
@@ -395,17 +421,17 @@ if (typeof document !== "undefined") {
     };
   }
 
-  function dinero(n) { return "$" + Number(n).toLocaleString("es-MX"); }
+  function dinero(n) { return "$" + Number(n).toLocaleString("en-US"); }
 
   function render() {
     var p = leerPerfil();
     estado.perfil = p;
     var token = ++renderToken;
-    $("desc-contador").textContent = palabras(p.descripcion) + " palabras";
-    var nombre = tieneNombre(p.nombre) ? p.nombre : "esta mascota";
-    $("campana-titulo").textContent = "Apadrina a " + nombre;
+    $("desc-contador").textContent = palabras(p.descripcion) + " words";
+    var nombre = tieneNombre(p.nombre) ? p.nombre : "this pet";
+    $("campana-titulo").textContent = "Sponsor " + nombre;
     $("campana-historia").textContent = p.descripcion.trim() ||
-      "Su historia aparecerá aquí. Cuéntala en el formulario.";
+      "Her story will appear here. Tell it in the form.";
     renderProgreso();
     renderMontos();
 
@@ -416,8 +442,8 @@ if (typeof document !== "undefined") {
       $("score-label").textContent = etiquetaScore(r.score);
       $("score-barra").style.width = r.score + "%";
       $("score-detalle").textContent =
-        "Velocidad estimada " + r.velocidad.toFixed(2) + " en escala 0-4 · " +
-        "fuente: " + r.fuente + ".";
+        "Estimated speed " + r.velocidad.toFixed(2) + " on a 0-4 scale · " +
+        "source: " + r.fuente + ".";
       /* Desglose: palancas del EDA como referencia transparente. */
       var detalle = calcularScore(p).detalle;
       $("desglose").innerHTML = detalle.map(function (x) {
@@ -434,9 +460,9 @@ if (typeof document !== "undefined") {
       $("mejoras").innerHTML = lista.length
         ? lista.map(function (m) {
             return "<li>" + m.texto + " <span class='pts pos'>(+" +
-              m.ganancia + " pts según el modelo)</span></li>";
+              m.ganancia + " pts per the model)</span></li>";
           }).join("")
-        : "<li>El perfil ya trae las palancas principales. A compartir.</li>";
+        : "<li>The profile already has the main levers. Time to share.</li>";
     });
   }
 
@@ -444,8 +470,8 @@ if (typeof document !== "undefined") {
     var meta = estado.perfil ? estado.perfil.meta : 0;
     var pct = meta > 0 ? Math.min(100, 100 * estado.recaudado / meta) : 0;
     $("progreso-barra").style.width = pct + "%";
-    $("progreso-texto").textContent = dinero(estado.recaudado) + " de " +
-      dinero(meta) + " (" + Math.round(pct) + "%) · donación simulada";
+    $("progreso-texto").textContent = dinero(estado.recaudado) + " of " +
+      dinero(meta) + " (" + Math.round(pct) + "%) · simulated donation";
   }
 
   function renderMontos() {
@@ -516,9 +542,9 @@ if (typeof document !== "undefined") {
 
   $("btn-donar").addEventListener("click", function () {
     var nombre = tieneNombre(estado.perfil.nombre)
-      ? estado.perfil.nombre : "esta mascota";
-    $("modal-texto").textContent = "Vas a donar " + dinero(estado.monto) +
-      " para " + nombre + ".";
+      ? estado.perfil.nombre : "this pet";
+    $("modal-texto").textContent = "You are about to donate " + dinero(estado.monto) +
+      " for " + nombre + ".";
     $("modal").hidden = false;
   });
   $("btn-cancelar").addEventListener("click", function () {
@@ -529,12 +555,12 @@ if (typeof document !== "undefined") {
     $("modal").hidden = true;
     renderProgreso();
     $("compartir-ok").textContent =
-      "¡Gracias! Donación simulada registrada. Comparte la campaña.";
+      "Thank you! Simulated donation recorded. Share the campaign.";
   });
 
   $("btn-compartir").addEventListener("click", function () {
     var texto = textoCompartir(estado.perfil, estado.score);
-    function ok() { $("compartir-ok").textContent = "Texto copiado. Pégalo donde quieras compartirlo."; }
+    function ok() { $("compartir-ok").textContent = "Text copied. Paste it wherever you want to share it."; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(texto).then(ok, function () {
         $("compartir-ok").textContent = texto;

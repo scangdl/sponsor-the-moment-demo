@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apadrina el momento — recaudación inteligente para refugios</title>
-<meta name="description" content="Demo de recaudación para refugios: score de conversión, mejoras accionables y tarjeta de campaña compartible.">
-<link rel="stylesheet" href="styles.css?v=20261221-1">
+<title>Sponsor the Moment — smart fundraising for shelters</title>
+<meta name="description" content="Fundraising demo for shelters: conversion score, actionable fixes, and a shareable campaign card.">
+<link rel="stylesheet" href="styles.css?v=20261228-1">
 </head>
 <body>
 
 <header class="topbar">
   <div class="wrap topbar-in">
-    <span class="brand"><span class="brand-paw" aria-hidden="true">🐾</span> Apadrina el momento</span>
+    <span class="brand"><span class="brand-paw" aria-hidden="true">🐾</span> Sponsor the Moment</span>
     <span class="badge-demo">Demo · PetFinder.my AI Fur Good</span>
   </div>
 </header>
@@ -19,99 +19,102 @@
 <section class="hero">
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <p class="kicker">Recaudación inteligente para refugios</p>
-      <h1>Cada mascota merece su momento.</h1>
-      <p class="sub">Sube el perfil de una mascota, descubre qué tan bien
-      convierte, aplica mejoras concretas y comparte una campaña lista
-      para donar. Sin equipo de marketing, sin costo por usuario.</p>
-      <ul class="chips" aria-label="Datos clave del modelo">
-        <li>🧠 Modelo real XGBoost</li>
-        <li>🎯 MAE honesto 0.901</li>
-        <li>⚡ Corre en tu navegador</li>
-        <li>💸 Costo por usuario ~$0</li>
+      <p class="kicker">Smart fundraising for shelters</p>
+      <h1>Every pet deserves its moment.</h1>
+      <p class="sub">Upload a pet's profile, see how well it converts,
+      apply concrete fixes, and share a campaign that's ready for
+      donations. No marketing team, no cost per user.</p>
+      <ul class="chips" aria-label="Key model facts">
+        <li>🧠 Real ensemble model (XGBoost + HistGB)</li>
+        <li>🎯 Honest MAE 0.898 ± 0.002</li>
+        <li>⚡ Runs in your browser</li>
+        <li>💸 Cost per user ~$0</li>
       </ul>
     </div>
     <aside class="aviso" role="note">
-      <strong>Esto es una demo con el modelo real.</strong> El score sale de
-      un XGBoost de regresión entrenado con el histórico de PetFinder
-      (39 variables), corriendo en tu navegador sin servidor: costo por
-      usuario ~0, sin APIs pagadas. Su error honesto con rescatistas
-      nuevos es MAE 0.901 en la escala 0-4, y usa la velocidad de
-      adopción como <em>proxy</em> declarado de conversión para donación
-      (no hay datos de donaciones). Si el modelo no carga, la página usa
-      una heurística de respaldo y lo indica junto al score. La donación
-      es simulada: no se cobra dinero real.
+      <strong>This is a demo with the real model.</strong> The score comes
+      from an ensemble of two gradient-boosting regressions
+      (XGBoost + HistGradientBoosting, 39 features) trained on
+      PetFinder's history, running in your browser with no server:
+      cost per user ~0, no paid APIs. Its honest error on new
+      rescuers is MAE 0.898 ± 0.002 on the 0-4 scale (repeated
+      GroupKFold by rescuer, 3 group shuffles), and it uses adoption
+      speed as a
+      declared <em>proxy</em> for donation conversion
+      (there is no donation data). If the model fails to load, the page
+      falls back to a heuristic and says so next to the score. The
+      donation is simulated: no real money is charged.
     </aside>
   </div>
 </section>
 
 <main class="wrap layout">
-  <!-- ============ FORMULARIO ============ -->
+  <!-- ============ FORM ============ -->
   <section class="card" aria-labelledby="t-form">
     <div class="card-head">
       <span class="step" aria-hidden="true">1</span>
       <div>
-        <h2 id="t-form">Perfil de la mascota</h2>
-        <p class="card-sub">Lo que el refugio ya sabe de ella. El score se actualiza solo.</p>
+        <h2 id="t-form">Pet profile</h2>
+        <p class="card-sub">What the shelter already knows about her. The score updates on its own.</p>
       </div>
     </div>
     <form id="form-mascota" novalidate>
-      <label>Nombre
-        <input id="f-nombre" type="text" placeholder="Ej. Luna" autocomplete="off">
+      <label>Name
+        <input id="f-nombre" type="text" placeholder="E.g. Luna" autocomplete="off">
       </label>
       <div class="row">
-        <label>Tipo
+        <label>Type
           <select id="f-tipo">
-            <option value="perro">🐶 Perro</option>
-            <option value="gato">🐱 Gato</option>
+            <option value="perro">🐶 Dog</option>
+            <option value="gato">🐱 Cat</option>
           </select>
         </label>
-        <label>Edad (meses)
+        <label>Age (months)
           <input id="f-edad" type="number" min="0" max="240" value="6">
         </label>
       </div>
       <div class="row">
-        <label>Número de fotos
+        <label>Number of photos
           <input id="f-fotos" type="number" min="0" max="30" value="1">
         </label>
-        <label>¿Tiene video?
+        <label>Has a video?
           <select id="f-video">
             <option value="0">No</option>
-            <option value="1">Sí</option>
+            <option value="1">Yes</option>
           </select>
         </label>
       </div>
-      <label>Foto principal <span class="hint">(opcional, solo se previsualiza en tu navegador)</span>
+      <label>Main photo <span class="hint">(optional, previewed only in your browser)</span>
         <input id="f-foto" type="file" accept="image/*">
       </label>
-      <label>Su historia
-        <textarea id="f-desc" rows="4" placeholder="Cuenta quién es, cómo llegó, qué necesita…"></textarea>
-        <span class="hint" id="desc-contador">0 palabras</span>
+      <label>Her story
+        <textarea id="f-desc" rows="4" placeholder="Tell who she is, how she arrived, what she needs…"></textarea>
+        <span class="hint" id="desc-contador">0 words</span>
       </label>
       <fieldset>
-        <legend>Señales de cuidado declaradas</legend>
+        <legend>Declared care signals</legend>
         <div class="care-grid">
-          <label class="check"><input type="checkbox" id="f-vacunado"><span>💉 Vacunado</span></label>
-          <label class="check"><input type="checkbox" id="f-desparasitado"><span>🪱 Desparasitado</span></label>
-          <label class="check"><input type="checkbox" id="f-esterilizado"><span>✂️ Esterilizado</span></label>
-          <label class="check"><input type="checkbox" id="f-sano"><span>❤️ Sano</span></label>
+          <label class="check"><input type="checkbox" id="f-vacunado"><span>💉 Vaccinated</span></label>
+          <label class="check"><input type="checkbox" id="f-desparasitado"><span>🪱 Dewormed</span></label>
+          <label class="check"><input type="checkbox" id="f-esterilizado"><span>✂️ Sterilized</span></label>
+          <label class="check"><input type="checkbox" id="f-sano"><span>❤️ Healthy</span></label>
         </div>
       </fieldset>
       <div class="row">
-        <label>Urgencia de la campaña
+        <label>Campaign urgency
           <select id="f-urgencia">
-            <option value="baja">Baja</option>
-            <option value="media" selected>Media</option>
-            <option value="alta">Alta (médica / rescate reciente)</option>
+            <option value="baja">Low</option>
+            <option value="media" selected>Medium</option>
+            <option value="alta">High (medical / recent rescue)</option>
           </select>
         </label>
-        <label>Meta de recaudación ($)
+        <label>Fundraising goal ($)
           <input id="f-meta" type="number" min="0" step="50" value="3000">
         </label>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn primary">Calcular score y generar campaña</button>
-        <button type="button" class="btn ghost" id="btn-ejemplo">Cargar ejemplo</button>
+        <button type="submit" class="btn primary">Calculate score and generate campaign</button>
+        <button type="button" class="btn ghost" id="btn-ejemplo">Load example</button>
       </div>
     </form>
   </section>
@@ -122,51 +125,51 @@
       <div class="card-head light">
         <span class="step" aria-hidden="true">2</span>
         <div>
-          <h2 id="t-score">Score de conversión</h2>
-          <p class="card-sub">Qué tan bien convierte este perfil, de 0 a 100.</p>
+          <h2 id="t-score">Conversion score</h2>
+          <p class="card-sub">How well this profile converts, from 0 to 100.</p>
         </div>
       </div>
       <div class="score-box">
         <div class="score-num" id="score-num">—</div>
         <div class="score-meta">
-          <div class="score-label" id="score-label">Completa el perfil y calcula</div>
+          <div class="score-label" id="score-label">Complete the profile and calculate</div>
           <div class="barra" aria-hidden="true"><div id="score-barra"></div></div>
           <p class="hint light-hint" id="score-detalle"></p>
         </div>
       </div>
-      <h3>Mejoras accionables</h3>
-      <p class="card-sub">Ordenadas por ganancia estimada según el modelo.</p>
+      <h3>Actionable fixes</h3>
+      <p class="card-sub">Ordered by estimated gain according to the model.</p>
       <ol id="mejoras" class="mejoras"></ol>
       <details class="desglose-wrap">
-        <summary>Desglose transparente (palancas del EDA)</summary>
+        <summary>Transparent breakdown (EDA levers)</summary>
         <ul id="desglose" class="desglose"></ul>
-        <p class="hint light-hint">Las ganancias se calculan recalculando el
-        score del modelo con cada cambio aplicado. Son estimaciones, no
-        promesas: importancia ≠ causalidad. El desglose muestra las
-        palancas del EDA como referencia.</p>
+        <p class="hint light-hint">Gains are calculated by rescoring the
+        model with each change applied. They are estimates, not
+        promises: importance ≠ causality. The breakdown shows the
+        EDA levers as a reference.</p>
       </details>
     </section>
 
-    <!-- ============ CAMPAÑA ============ -->
+    <!-- ============ CAMPAIGN ============ -->
     <section class="card" aria-labelledby="t-campana">
       <div class="card-head">
         <span class="step" aria-hidden="true">3</span>
         <div>
-          <h2 id="t-campana">Tarjeta de campaña</h2>
-          <p class="card-sub">Así la ve quien dona. Lista para compartir.</p>
+          <h2 id="t-campana">Campaign card</h2>
+          <p class="card-sub">This is how donors see it. Ready to share.</p>
         </div>
       </div>
       <article class="campana" id="campana">
         <div class="campana-foto" id="campana-foto" aria-hidden="true">🐾</div>
         <div class="campana-cuerpo">
-          <p class="campana-tag">💛 Apadrinamiento</p>
-          <h3 id="campana-titulo">Apadrina a esta mascota</h3>
-          <p id="campana-historia">Su historia aparecerá aquí.</p>
+          <p class="campana-tag">💛 Sponsorship</p>
+          <h3 id="campana-titulo">Sponsor this pet</h3>
+          <p id="campana-historia">Her story will appear here.</p>
           <div class="progreso" aria-hidden="true"><div id="progreso-barra"></div></div>
-          <p class="hint" id="progreso-texto">$0 de $3,000 · donación simulada</p>
+          <p class="hint" id="progreso-texto">$0 of $3,000 · simulated donation</p>
           <div class="montos" id="montos"></div>
-          <button type="button" class="btn primary btn-donar" id="btn-donar">Donar (simulado)</button>
-          <button type="button" class="btn ghost btn-block" id="btn-compartir">Copiar texto para compartir</button>
+          <button type="button" class="btn primary btn-donar" id="btn-donar">Donate (simulated)</button>
+          <button type="button" class="btn ghost btn-block" id="btn-compartir">Copy share text</button>
           <p class="hint" id="compartir-ok" role="status"></p>
         </div>
       </article>
@@ -174,29 +177,29 @@
   </div>
 </main>
 
-<!-- ============ DONACIÓN SIMULADA ============ -->
+<!-- ============ SIMULATED DONATION ============ -->
 <div class="modal-fondo" id="modal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="t-modal">
     <div class="modal-paw" aria-hidden="true">🐾</div>
-    <h2 id="t-modal">Donación simulada</h2>
+    <h2 id="t-modal">Simulated donation</h2>
     <p id="modal-texto"></p>
-    <p class="aviso-modal">Demo: no se pide tarjeta ni se cobra nada. En
-    producción esto conectaría con el procesador de pagos del refugio y el
-    dinero iría directo a su cuenta.</p>
-    <button type="button" class="btn primary btn-block" id="btn-confirmar">Confirmar donación simulada</button>
-    <button type="button" class="btn ghost btn-block" id="btn-cancelar">Cancelar</button>
+    <p class="aviso-modal">Demo: no card is requested and nothing is
+    charged. In production this would connect to the shelter's payment
+    processor and the money would go straight to its account.</p>
+    <button type="button" class="btn primary btn-block" id="btn-confirmar">Confirm simulated donation</button>
+    <button type="button" class="btn ghost btn-block" id="btn-cancelar">Cancel</button>
   </div>
 </div>
 
 <footer class="pie">
   <div class="wrap">
-    <p><strong>Apadrina el momento</strong> · demo sin APIs pagadas · el
-    modelo final se entrena con el histórico de adopción de PetFinder como
-    <em>proxy</em> declarado de conversión. Entrega del torneo: 28 de
-    febrero de 2027. · versión 20261221-1</p>
+    <p><strong>Sponsor the Moment</strong> · demo with no paid APIs · the
+    final model trains on PetFinder's adoption history as a declared
+    <em>proxy</em> for conversion. Competition deadline: February 28,
+    2027. · version 20261228-1</p>
   </div>
 </footer>
 
-<script src="app.js?v=20261221-1"></script>
+<script src="app.js?v=20261228-1"></script>
 </body>
 </html>
