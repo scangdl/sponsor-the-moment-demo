@@ -110,7 +110,7 @@ function etiquetaScore(score) {
   if (score >= 70) return "Converts very well: campaign ready to push";
   if (score >= 55) return "Converts well: small tweaks and share it";
   if (score >= 40) return "Converts so-so: the fixes below will help";
-  return "Weak profile: worth improving before you launch";
+  return "Needs a boost: predicted slow conversion, long-stay risk — push this one first";
 }
 
 /* ===== Modelo real: vector de 39 features en el orden exacto del
