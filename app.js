@@ -109,7 +109,7 @@ function calcularScore(p) {
 function etiquetaScore(score) {
   if (score >= 70) return "Converts very well: campaign ready to push";
   if (score >= 55) return "Converts well: small tweaks and share it";
-  if (score >= 40) return "Converts so-so: the fixes below will help";
+  if (score >= 45) return "Converts so-so: the fixes below will help";
   return "Needs a boost: predicted slow conversion, long-stay risk — push this one first";
 }
 
