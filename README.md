@@ -4,8 +4,8 @@ Static demo for the Kaggle **PetFinder.my AI Fur Good** competition.
 
 - Live mirror: https://scangdl.github.io/sponsor-the-moment-demo/
 - Primary demo: https://mascotas.scangdl.com
-- Public notebook: https://www.kaggle.com/code/petynet/sponsor-the-moment-petfinder
-- Video: https://youtu.be/3hOvKt1lfas
+- Public notebook: https://www.kaggle.com/code/petynet/sponsor-the-moment
+- Video: https://youtu.be/GP4gtVn1GD4
 
 The real ensemble model (XGBoost + HistGradientBoosting, mean of both)
 runs entirely in the visitor's browser: both tree sets ship as
@@ -23,12 +23,9 @@ Adoption speed is a declared proxy for donation conversion because the
 starter data contains no donation outcomes. The donation flow in this
 demo is simulated and does not collect money or payment details.
 
-> **Before publishing:** `modelo_v3_arboles.json` and
-> `modelo_v3_metadata.json` in this package are a clearly flagged
-> synthetic placeholder (`"sintetico": true`; the page labels the score
-> source as such). Replace both files with the ones exported from
-> Kaggle by `exportar-ensemble.ipynb`, which trains the final ensemble
-> on all the data and verifies Python/JS parity before writing them.
+The live demos use the real ensemble exported from Kaggle: the final
+XGBoost + HistGradientBoosting model trained on all the data, with
+Python/JavaScript parity verified before export.
 
 ## Files
 
@@ -46,4 +43,4 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Version 20261228-1 (English + ensemble, single upload).
+Version 20261231-1 (current links and social metadata).
